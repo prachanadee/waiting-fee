@@ -1,0 +1,45 @@
+<!doctype html><html lang=th><meta charset=utf-8><title>คำนวณค่ารอ GDYC</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>main{max-width:460px;margin:auto}button{cursor:pointer}button:active{opacity:.65}input{min-width:0}.info{text-align:center;margin-top:15px;color:#49675a;font-size:13px}
+*{box-sizing:border-box}body{margin:0;background:#eef5f1;font-family:system-ui;color:#17382e;padding:12px}main{background:white;border-radius:24px;padding:20px}h2{font-size:21px;margin:0}small{color:#647b72}.row{display:flex;align-items:center;justify-content:space-between;gap:6px}input[type=time]{font:600 19px system-ui;background:#f0f6f3;border:1px solid #dce9e1;border-radius:12px;padding:9px;color:#174734}.hero{background:linear-gradient(135deg,#006644,#00965f);color:white;padding:20px;text-align:center;border-radius:20px;margin:18px 0}#fee{font-size:62px;font-weight:800;line-height:1.3}#status{background:#ffffff22;border-radius:20px;padding:5px 14px;display:inline-block;font-size:14px}#end{font-size:32px;font-weight:750}#duration{font-weight:600}input[type=range]{width:100%;height:40px;accent-color:#009b65;margin:12px 0 0}.ticks{font-size:12px;color:#70847b;padding:0 5px}button{border:0;border-radius:12px;background:#e7f5ee;color:#006b47;font:600 14px system-ui;padding:13px 5px;flex:1}.now{background:#00885a;color:white;width:100%;margin-top:10px;font-size:16px}.next{background:#fff5df;border-radius:14px;padding:13px;margin-top:16px;font-size:14px;color:#865400;line-height:1.8}hr{border:0;border-top:1px solid #e5eee9;margin:17px 0}.badge{background:#e2f6ec;color:#00794e;font-size:12px;font-weight:700;padding:6px 10px;border-radius:20px}
+</style><main><div class=row><h2>คำนวณค่ารอ</h2><span class=badge>สูงสุด 8 ชม.</span></div><small>Grab Drive Your Car</small><hr><div class=row><b>เวลามาถึง</b><input id=start aria-label="เวลามาถึง" required type=time value="00:49"></div>
+<div class=hero>ค่ารอสะสม (บาท)<div id=fee aria-live=polite>0</div><div id=status>ฟรี 20 นาทีแรก</div></div>
+<div class=row><div><small>เวลาสิ้นสุดการรอ</small><div id=end>00:49 น.</div><small id=day></small></div><div id=duration>รอ 0 นาที</div></div>
+<input id=slider aria-label="ระยะเวลารอเป็นนาที" type=range min=0 step=1 max=480 value=0><div class="row ticks"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8 ชม.</span></div>
+<div class=row style="margin-top:18px"><button>−20 นาที</button><button>−1 นาที</button><button>+1 นาที</button><button>+20 นาที</button></div>
+<div class=row style="margin-top:8px"><button>−1 ชั่วโมง</button><button>เริ่มใหม่</button><button>+1 ชั่วโมง</button></div>
+<button class=now>ใช้เวลาปัจจุบัน</button>
+<div class=next id=next role=status></div>
+<div class=info>ฟรี 20 นาทีแรก • ทุก 20 นาทีถัดไป 150 บาท<br>เกิน 1 นาที คิดเต็มรอบ • รองรับการรอข้ามเที่ยงคืน</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const s=$('slider'), start=$('start');
+function base(){const [h,m]=start.value.split(':').map(Number);return h*60+m}
+function clock(n){return String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0')+' น.'}
+function stamp(n){return clock(n)+(n>=1440?' วันถัดไป':'')}
+function render(){
+ const m=Number(s.value),a=base(),r=Math.max(0,Math.ceil((m-20)/20)),n=21+r*20;
+ if(!start.value){$('next').textContent='กรุณาเลือกเวลามาถึง';for(const id of ['fee','status','end','day','duration'])$(id).textContent='';return}
+ $('fee').textContent=(r*150).toLocaleString('en-US');
+ $('end').textContent=clock(a+m);
+ $('day').textContent=a+m>=1440?'วันถัดไป':'';
+ $('duration').textContent='รอ '+(m>=60?Math.floor(m/60)+' ชม. ':'')+m%60+' นาที';
+ $('status').textContent=r?'คิดค่ารอ '+r+' รอบ':m===20?'ครบเวลาฟรีแล้ว':'เหลือเวลาฟรี '+(20-m)+' นาที';
+ $('next').innerHTML=n>480?'รอบสุดท้ายของเครื่องคำนวณ<br>ครบ 8 ชั่วโมง เวลา '+stamp(a+480):'อีก <b>'+(n-m)+' นาที</b> ค่ารอจะเพิ่มเป็น <b>'+((r+1)*150).toLocaleString('en-US')+' บาท</b><br>เวลา '+stamp(a+n);
+ s.setAttribute('aria-valuetext',m+' นาที ค่ารอ '+r*150+' บาท');
+}
+function setMinutes(m){s.value=Math.max(0,Math.min(480,m));render()}
+function useNow(){
+ if(!start.value)return render();
+ const now=new Date();
+ const m=(now.getUTCHours()*60+420+now.getUTCMinutes()-base()+1440)%1440;
+ if(m>480){$('next').textContent='เวลาปัจจุบันอยู่นอกช่วง 8 ชั่วโมง ยอดที่แสดงเป็นค่าจากแถบเลื่อน กรุณาตรวจเวลามาถึง';return}
+ setMinutes(m);
+}
+const buttons=document.querySelectorAll('button');
+[-20,-1,1,20,-60,0,60].forEach((delta,i)=>buttons[i].onclick=()=>setMinutes(delta?Number(s.value)+delta:0));
+buttons[7].onclick=useNow;
+s.oninput=render;
+start.oninput=()=>setMinutes(0);
+render();useNow();
+</script>
+</html>
